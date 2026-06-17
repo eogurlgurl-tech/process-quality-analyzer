@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+
+<html lang="ko">
+
+<head>
+
+<meta charset="UTF-8">
+
+<title>Process Quality Analyzer</title>
+
+<style>
+
+body{
+
+    font-family:Arial;
+
+    width:900px;
+
+    margin:40px auto;
+
+}
+
+.card{
+
+    border:1px solid #ccc;
+
+    padding:20px;
+
+    border-radius:8px;
+
+    margin-top:20px;
+
+}
+
+button{
+
+    padding:10px 20px;
+
+    cursor:pointer;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>Process Quality Analyzer</h1>
+
+<form
+method="POST"
+action="/analyze"
+enctype="multipart/form-data">
+
+<input type="file" name="file">
+
+<button>
+
+분석 시작
+
+</button>
+
+</form>
+
+{% if summary %}
+
+<div class="card">
+
+<h2>Summary</h2>
+
+<p><b>총 투입수 :</b> {{summary.total}}</p>
+
+<p><b>불량수 :</b> {{summary.ng}}</p>
+
+<p><b>불량률 :</b> {{summary.rate}}</p>
+
+</div>
+
+{% endif %}
+
+</body>
+
+</html>
