@@ -1,42 +1,119 @@
 <!DOCTYPE html>
-
 <html lang="ko">
-
 <head>
 
 <meta charset="UTF-8">
-
-<title>Process Quality Analyzer</title>
+<title>Noise Analyzer V1.0</title>
 
 <style>
 
 body{
 
     font-family:Arial;
+    background:#f4f6f8;
+    margin:30px;
 
-    width:900px;
+}
 
-    margin:40px auto;
+.container{
+
+    width:1200px;
+    margin:auto;
 
 }
 
 .card{
 
-    border:1px solid #ccc;
-
+    background:white;
+    border-radius:10px;
     padding:20px;
+    margin-bottom:20px;
+    box-shadow:0 2px 8px rgba(0,0,0,.1);
 
+}
+
+h1{
+
+    margin-top:0;
+
+}
+
+table{
+
+    width:100%;
+    border-collapse:collapse;
+
+}
+
+th{
+
+    background:#2F5597;
+    color:white;
+    padding:8px;
+
+}
+
+td{
+
+    border:1px solid #ddd;
+    padding:8px;
+    text-align:center;
+
+}
+
+input{
+
+    width:70px;
+    text-align:center;
+
+}
+
+.summary{
+
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:15px;
+
+}
+
+.summary-box{
+
+    background:#f8f8f8;
     border-radius:8px;
+    padding:15px;
+    text-align:center;
 
-    margin-top:20px;
+}
+
+.label{
+
+    font-size:14px;
+    color:#666;
+
+}
+
+.value{
+
+    font-size:24px;
+    font-weight:bold;
+    margin-top:5px;
 
 }
 
 button{
 
     padding:10px 20px;
-
+    background:#2F5597;
+    color:white;
+    border:none;
+    border-radius:5px;
     cursor:pointer;
+
+}
+
+button:hover{
+
+    background:#1d3f73;
 
 }
 
@@ -46,16 +123,17 @@ button{
 
 <body>
 
-<h1>Process Quality Analyzer</h1>
+<div class="container">
 
-<form
-method="POST"
-action="/analyze"
-enctype="multipart/form-data">
+<div class="card">
 
-<input type="file" name="file">
+<h1>🔊 Noise Analyzer V1.0</h1>
 
-<button>
+<form action="/analyze" method="post" enctype="multipart/form-data">
+
+<input type="file" name="file" required>
+
+<button type="submit">
 
 분석 시작
 
@@ -63,21 +141,149 @@ enctype="multipart/form-data">
 
 </form>
 
-{% if summary %}
+</div>
+
+{% if analysis %}
 
 <div class="card">
 
 <h2>Summary</h2>
 
-<p><b>총 투입수 :</b> {{summary.total}}</p>
+<div class="summary">
 
-<p><b>불량수 :</b> {{summary.ng}}</p>
+<div class="summary-box">
 
-<p><b>불량률 :</b> {{summary.rate}}</p>
+<div class="label">총 검사수</div>
+
+<div class="value">{{analysis.summary.total}}</div>
+
+</div>
+
+<div class="summary-box">
+
+<div class="label">총 Serial</div>
+
+<div class="value">{{analysis.summary.serial}}</div>
+
+</div>
+
+<div class="summary-box">
+
+<div class="label">NG</div>
+
+<div class="value">{{analysis.summary.ng}}</div>
+
+</div>
+
+<div class="summary-box">
+
+<div class="label">Step1</div>
+
+<div class="value">{{analysis.summary.step1}}</div>
+
+</div>
+
+<div class="summary-box">
+
+<div class="label">Step2</div>
+
+<div class="value">{{analysis.summary.step2}}</div>
+
+</div>
+
+<div class="summary-box">
+
+<div class="label">불량률</div>
+
+<div class="value">
+
+{{analysis.summary.ng_rate}} %
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<div class="card">
+
+<h2>Spec</h2>
+
+<table>
+
+<tr>
+
+<th>항목</th>
+
+<th>LSL</th>
+
+<th>USL</th>
+
+</tr>
+
+{% for item, spec in analysis.spec.items() %}
+
+<tr>
+
+<td>{{item}}</td>
+
+<td>
+
+<input
+type="text"
+value="{{spec.LSL}}"
+>
+
+</td>
+
+<td>
+
+<input
+type="text"
+value="{{spec.USL}}"
+>
+
+</td>
+
+</tr>
+
+{% endfor %}
+
+</table>
+
+<br>
+
+<button>
+
+Spec 적용
+
+</button>
+
+<button>
+
+TXT Spec 복원
+
+</button>
+
+</div>
+
+<div class="card">
+
+<h2>Scatter (예정)</h2>
+
+<p>
+
+Sprint 4에서 구현됩니다.
+
+</p>
 
 </div>
 
 {% endif %}
+
+</div>
 
 </body>
 

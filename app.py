@@ -1,6 +1,7 @@
 from flask import Flask, render_template, request
 import os
-from analyzer.parser import analyze_file
+
+from analyzer.parser import NoiseParser
 
 app = Flask(__name__)
 
@@ -9,10 +10,16 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 
+parser = NoiseParser()
+
 
 @app.route("/")
 def index():
-    return render_template("index.html")
+
+    return render_template(
+        "index.html",
+        analysis=None
+    )
 
 
 @app.route("/analyze", methods=["POST"])
@@ -26,17 +33,21 @@ def analyze():
     if file.filename == "":
         return "파일을 선택하세요."
 
-    filepath = os.path.join(app.config["UPLOAD_FOLDER"], file.filename)
+    filepath = os.path.join(
+        app.config["UPLOAD_FOLDER"],
+        file.filename
+    )
 
     file.save(filepath)
 
-    summary = analyze_file(filepath)
+    analysis = parser.parse(filepath)
 
     return render_template(
         "index.html",
-        summary=summary
+        analysis=analysis
     )
 
 
 if __name__ == "__main__":
+
     app.run(debug=True)

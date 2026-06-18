@@ -1,54 +1,142 @@
 import pandas as pd
+from analyzer.models import AnalysisData, Summary
 
 
-def analyze_file(filepath):
-    """
-    장비 Raw Data 분석
-    """
+HEADER_ROWS = 8
 
-    # Raw Data 읽기
-    df = pd.read_excel(filepath, header=None)
 
-    # -------------------------
-    # 실제 데이터 시작 위치
-    # -------------------------
-    DATA_START_ROW = 8   # 엑셀 9행
+class NoiseParser:
 
-    data = df.iloc[DATA_START_ROW:].reset_index(drop=True)
+    def __init__(self):
+        self.spec = {}
+        self.column_map = {}
+        self.stations = []
 
-    # 빈 행 제거
-    data = data.dropna(how="all")
+    def parse(self, filepath):
 
-    total_count = len(data)
+        df = pd.read_csv(
+            filepath,
+            sep="\t",
+            header=None,
+            engine="python",
+            dtype=str
+        )
 
-    # -------------------------
-    # Result 컬럼 찾기
-    # -------------------------
-    result_col = None
+        df = df.fillna("")
 
-    for col in df.columns:
+        self._read_spec(df)
 
-        value = str(df.iloc[DATA_START_ROW - 1, col])
+        self._build_column_map(df)
 
-        if "Result" in value:
-            result_col = col
-            break
+        data = self._read_data(df)
 
-    ng_count = 0
+        summary = self._make_summary(data)
 
-    if result_col is not None:
+        return AnalysisData(
+            dataframe=data,
+            summary=summary,
+            spec=self.spec,
+            stations=self.stations,
+            items=["T3","T4","T5","A0","A1","A2","R0"]
+        )
 
-        result = data.iloc[:, result_col].astype(str)
+    def _read_spec(self, df):
 
-        ng_count = result.str.upper().str.contains("NG").sum()
+        lower = df.iloc[6]
+        upper = df.iloc[7]
 
-    ng_rate = 0
+        item_row = df.iloc[1]
 
-    if total_count > 0:
-        ng_rate = round((ng_count / total_count) * 100, 2)
+        for idx, item in enumerate(item_row):
 
-    return {
-        "total": total_count,
-        "ng": ng_count,
-        "rate": f"{ng_rate:.2f}%"
-    }
+            if item not in ["T3","T4","T5","A0","A1","A2","R0"]:
+                continue
+
+            self.spec[item] = {
+                "LSL": lower[idx],
+                "USL": upper[idx]
+            }
+
+    def _build_column_map(self, df):
+
+        row1 = df.iloc[0]
+        row2 = df.iloc[1]
+
+        self.column_map = {}
+
+        for idx in range(len(row2)):
+
+            text = str(row2[idx])
+
+            if text in [
+                "Time",
+                "Model",
+                "Mode"
+            ]:
+
+                self.column_map[text] = idx
+
+            elif text in [
+                "T3",
+                "T4",
+                "T5",
+                "A0",
+                "A1",
+                "A2",
+                "R0"
+            ]:
+
+                if text not in self.column_map:
+                    self.column_map[text] = idx
+
+        self.column_map["Serial"] = 3
+
+        self.column_map["Result"] = len(df.columns)-1
+
+    def _read_data(self, df):
+
+        data = df.iloc[8:].copy()
+
+        data.columns = range(len(data.columns))
+
+        return data.reset_index(drop=True)
+
+    def _make_summary(self,data):
+
+        mode_col=self.column_map["Mode"]
+
+        serial_col=self.column_map["Serial"]
+
+        result_col=self.column_map["Result"]
+
+        step1=data[data.iloc[:,mode_col]=="Step1"]
+
+        step2=data[data.iloc[:,mode_col]=="Step2"]
+
+        ng=data[data.iloc[:,result_col]=="NG"]
+
+        total=len(step1)
+
+        serial=step1.iloc[:,serial_col].nunique()
+
+        rate=0
+
+        if total>0:
+
+            rate=round(len(ng)/total*100,2)
+
+        return Summary(
+
+            total=total,
+
+            serial=serial,
+
+            step1=len(step1),
+
+            step2=len(step2),
+
+            ng=len(ng),
+
+            ng_rate=rate
+
+        )
